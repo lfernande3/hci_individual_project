@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../providers/user_provider.dart';
 import '../widgets/next_event_widget.dart';
 import '../widgets/grid_item_widget.dart';
 import '../widgets/loading_widget.dart';
 import '../../core/theme/colors.dart';
+import '../../core/constants/route_constants.dart';
+import '../../data/mocks/mock_json_data.dart';
 
 /// Homepage with next event widget and grid
 class HomePage extends StatelessWidget {
@@ -16,18 +19,25 @@ class HomePage extends StatelessWidget {
       appBar: AppBar(
         title: Row(
           children: [
+            // CityUHK Logo
             Image.asset(
-              'assets/images/cityu_logo.png', // Placeholder
+              'assets/cityu_logo.png',
               height: 32,
               width: 32,
+              fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => const Icon(
                 Icons.school,
                 color: AppColors.primary,
-                size: 32,
+                size: 28,
               ),
             ),
             const SizedBox(width: 8),
-            const Text('CityUHK'),
+            Text(
+              'CityUHK',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -42,14 +52,29 @@ class HomePage extends StatelessWidget {
               
               return TextButton(
                 onPressed: () {
-                  // Navigate to login or show user profile
+                  // Navigate to CityU login page
+                  if (userProvider.needsLogin) {
+                    // TODO: Navigate to official CityU login
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Redirecting to CityU login...'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  } else {
+                    // Show user profile or logout
+                    _showUserMenu(context, userProvider);
+                  }
                 },
                 child: Text(
                   userProvider.displayName,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: userProvider.needsLogin 
-                        ? AppColors.primary.withOpacity(0.7)
-                        : AppColors.primary,
+                        ? Theme.of(context).colorScheme.onSurface.withOpacity(0.6)
+                        : Theme.of(context).colorScheme.primary,
+                    fontWeight: userProvider.needsLogin 
+                        ? FontWeight.normal
+                        : FontWeight.w500,
                   ),
                 ),
               );
@@ -57,27 +82,78 @@ class HomePage extends StatelessWidget {
           ),
         ],
       ),
-      body: const SingleChildScrollView(
+      body: SingleChildScrollView(
         child: Column(
           children: [
             // Next Event Widget
             NextEventWidget(
-              // TODO: Connect with actual data
-              nextEvent: null,
+              nextEvent: _getNextEvent(),
               weekNumber: 5,
+              onTap: () => context.go(RouteConstants.timetable),
             ),
             
             // Grid Section
-            Padding(
+            const Padding(
               padding: EdgeInsets.all(16),
               child: _GridSection(),
             ),
             
             // Feeds Section
-            Padding(
+            const Padding(
               padding: EdgeInsets.all(16),
               child: _FeedsSection(),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Get the next upcoming event from mock data
+  dynamic _getNextEvent() {
+    final events = MockJsonData.events;
+    final now = DateTime.now();
+    
+    // Find the next event after current time
+    for (final event in events) {
+      if (event.startTime.isAfter(now)) {
+        return event;
+      }
+    }
+    return null; // No upcoming events
+  }
+
+  /// Show user menu with profile options
+  void _showUserMenu(BuildContext context, UserProvider userProvider) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.account_circle),
+              title: Text(userProvider.user?.fullName ?? 'User Profile'),
+              subtitle: Text(userProvider.user?.email ?? ''),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.settings),
+              title: const Text('Settings'),
+              onTap: () {
+                Navigator.pop(context);
+                context.go(RouteConstants.settings);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: const Text('Log Out'),
+              onTap: () {
+                Navigator.pop(context);
+                userProvider.logout();
+              },
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -91,12 +167,46 @@ class _GridSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gridItems = [
-      {'title': 'Student Life', 'icon': Icons.groups},
-      {'title': 'Campus', 'icon': Icons.location_city},
-      {'title': 'Grade Report', 'icon': Icons.assessment},
-      {'title': 'Important Contacts', 'icon': Icons.contacts},
-      {'title': 'Room Availability', 'icon': Icons.meeting_room},
-      {'title': 'Academic Calendar', 'icon': Icons.event},
+      {
+        'title': 'Student Life',
+        'icon': Icons.groups,
+        'route': RouteConstants.studentLife,
+      },
+      {
+        'title': 'Campus',
+        'icon': Icons.location_city,
+        'route': RouteConstants.campus,
+      },
+      {
+        'title': 'Grade Report',
+        'icon': Icons.assessment,
+        'route': RouteConstants.gradeReport,
+      },
+      {
+        'title': 'Important Contacts',
+        'icon': Icons.contacts,
+        'route': RouteConstants.contacts,
+      },
+      {
+        'title': 'News',
+        'icon': Icons.newspaper,
+        'route': RouteConstants.news,
+      },
+      {
+        'title': 'CityU CAP',
+        'icon': Icons.school,
+        'route': RouteConstants.cap,
+      },
+      {
+        'title': 'CityUTube',
+        'icon': Icons.play_circle,
+        'route': RouteConstants.cityuTube,
+      },
+      {
+        'title': 'Room Availability',
+        'icon': Icons.meeting_room,
+        'route': RouteConstants.roomAvailability,
+      },
     ];
 
     return Column(
@@ -109,16 +219,23 @@ class _GridSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            childAspectRatio: 1.2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-          ),
-          itemCount: gridItems.length,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Responsive grid based on screen width
+            final screenWidth = constraints.maxWidth;
+            final crossAxisCount = screenWidth > 600 ? 3 : 2;
+            final childAspectRatio = screenWidth > 600 ? 1.5 : 1.4;
+            
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                childAspectRatio: childAspectRatio,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+              ),
+              itemCount: gridItems.length,
           itemBuilder: (context, index) {
             final item = gridItems[index];
             return GridItemWidget(
@@ -126,10 +243,11 @@ class _GridSection extends StatelessWidget {
               icon: item['icon'] as IconData,
               onTap: () {
                 // Navigate to respective page
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${item['title']} tapped')),
-                );
+                final route = item['route'] as String;
+                context.go(route);
               },
+            );
+          },
             );
           },
         ),
@@ -155,84 +273,164 @@ class _FeedsSection extends StatelessWidget {
         const SizedBox(height: 16),
         
         // News Section
-        _buildFeedSection(
-          context,
-          'News',
-          Icons.newspaper,
-          [
-            'CityUHK Ranks Among Top Universities',
-            'New Research Center Opens',
-            'Student Exchange Programs Available',
-          ],
-        ),
+        _buildNewsFeedSection(context),
         
         const SizedBox(height: 24),
         
         // CAP Section
-        _buildFeedSection(
-          context,
-          'CAP Activities',
-          Icons.school,
-          [
-            'Photography Workshop - 3 days left',
-            'Community Service Project',
-            'Leadership Training Session',
-          ],
-        ),
+        _buildCapFeedSection(context),
         
         const SizedBox(height: 24),
         
         // CityUTube Section
-        _buildFeedSection(
-          context,
-          'CityUTube',
-          Icons.play_circle,
-          [
-            'Campus Tour 2024',
-            'Research Spotlight: AI Innovation',
-            'Student Success Stories',
-          ],
-        ),
+        _buildCityUTubeFeedSection(context),
       ],
     );
   }
 
-  Widget _buildFeedSection(
-    BuildContext context,
-    String title,
-    IconData icon,
-    List<String> items,
-  ) {
+  Widget _buildNewsFeedSection(BuildContext context) {
+    final newsItems = MockJsonData.newsFeed.take(5).toList();
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, color: AppColors.primary),
+            const Icon(Icons.newspaper, color: AppColors.primary),
             const SizedBox(width: 8),
             Text(
-              title,
+              'News',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => context.go(RouteConstants.news),
+              child: const Text('View All'),
+            ),
           ],
         ),
         const SizedBox(height: 12),
-        ...items.map((item) => Padding(
+        ...newsItems.map((item) => Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Card(
             child: ListTile(
               title: Text(
-                item,
+                item['title'] as String,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
+              subtitle: Text(
+                item['category'] as String,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('$item tapped')),
-                );
-              },
+              onTap: () => context.go(RouteConstants.news),
+            ),
+          ),
+        )),
+      ],
+    );
+  }
+
+  Widget _buildCapFeedSection(BuildContext context) {
+    final capItems = MockJsonData.capActivities.take(5).toList();
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.school, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Text(
+              'CAP Activities',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => context.go(RouteConstants.cap),
+              child: const Text('View All'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...capItems.map((item) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Card(
+            child: ListTile(
+              title: Text(
+                item['title'] as String,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              subtitle: Text(
+                '${item['category']} • Spots: ${item['spotsAvailable']}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.secondaryOrange,
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => context.go(RouteConstants.cap),
+            ),
+          ),
+        )),
+      ],
+    );
+  }
+
+  Widget _buildCityUTubeFeedSection(BuildContext context) {
+    final videoItems = MockJsonData.cityuTubeVideos.take(5).toList();
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.play_circle, color: AppColors.primary),
+            const SizedBox(width: 8),
+            Text(
+              'CityUTube',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => context.go(RouteConstants.cityuTube),
+              child: const Text('View All'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ...videoItems.map((item) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Card(
+            child: ListTile(
+              leading: Container(
+                width: 60,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.grey300,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Icon(Icons.play_arrow, color: AppColors.primary),
+              ),
+              title: Text(
+                item['title'] as String,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              subtitle: Text(
+                '${item['duration']} • ${item['views']} views',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.grey700,
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => context.go(RouteConstants.cityuTube),
             ),
           ),
         )),

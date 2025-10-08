@@ -40,9 +40,10 @@ class NavbarRepositoryImpl implements NavbarRepository {
   @override
   Future<Either<Failure, NavbarConfig>> resetToDefault() async {
     try {
-      final defaultConfig = NavbarConfigModel.defaultConfig();
-      await localDataSource.setNavbarConfig(defaultConfig);
-      return Right(defaultConfig.toEntity());
+      final defaultConfig = NavbarConfig.defaultConfig();
+      final configModel = NavbarConfigModel.fromEntity(defaultConfig);
+      await localDataSource.setNavbarConfig(configModel);
+      return Right(defaultConfig);
     } on CacheException catch (e) {
       return Left(CacheFailure(e.message));
     } catch (e) {
@@ -51,15 +52,28 @@ class NavbarRepositoryImpl implements NavbarRepository {
   }
 
   @override
+  Future<Either<Failure, void>> clearNavbarConfig() async {
+    try {
+      await localDataSource.clearNavbarConfig();
+      return const Right(null);
+    } on CacheException catch (e) {
+      return Left(CacheFailure(e.message));
+    } catch (e) {
+      return Left(GeneralFailure('Failed to clear navbar config: $e'));
+    }
+  }
+
+  @override
   Future<Either<Failure, List<NavbarItem>>> getAvailableItems() async {
     try {
       // Return all available navbar items
       final availableItems = [
+        NavbarItem.homepage(),
         NavbarItem.timetable(),
-        NavbarItem.chatbot(),
         NavbarItem.qrCode(),
-        NavbarItem.account(),
+        NavbarItem.chatbot(),
         NavbarItem.settings(),
+        NavbarItem.account(),
         NavbarItem.campusMap(),
         NavbarItem.roomAvailability(),
         NavbarItem.academicCalendar(),

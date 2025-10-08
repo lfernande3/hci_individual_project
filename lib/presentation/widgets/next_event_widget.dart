@@ -18,23 +18,36 @@ class NextEventWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: MediaQuery.of(context).size.height * 0.4, // Half screen height
+        height: _getResponsiveHeight(context), // Responsive height
         margin: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isDark 
-              ? AppColors.darkSurface.withOpacity(0.8)
-              : AppColors.lightSurface.withOpacity(0.8),
+          // CityU gradient background - orange to burgundy
+          gradient: const LinearGradient(
+            begin: Alignment.bottomLeft,
+            end: Alignment.topRight,
+            stops: [0.0, 0.6], // Later gradient point
+            colors: [
+              AppColors.secondaryOrange, // Orange
+              AppColors.primary, // Burgundy
+            ],
+          ),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.primary.withOpacity(0.3),
-            width: 1,
+            color: AppColors.widgetAccent.withOpacity(0.3),
+            width: 1.5,
           ),
+          // Subtle shadow for depth
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.widgetShadow,
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Stack(
           children: [
@@ -47,12 +60,13 @@ class NextEventWidget extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     'W$weekNumber',
-                    style: theme.textTheme.labelMedium?.copyWith(
+                    style: const TextStyle(
                       color: Colors.white,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -101,7 +115,7 @@ class NextEventWidget extends StatelessWidget {
         Text(
           event.title,
           style: theme.textTheme.headlineMedium?.copyWith(
-            color: AppColors.primary,
+            color: Colors.white,
             fontWeight: FontWeight.bold,
           ),
           maxLines: 2,
@@ -115,7 +129,7 @@ class NextEventWidget extends StatelessWidget {
           Text(
             event.courseCode!,
             style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withOpacity(0.7),
+              color: Colors.white.withOpacity(0.9),
             ),
           ),
         
@@ -127,14 +141,14 @@ class NextEventWidget extends StatelessWidget {
             Icon(
               Icons.schedule,
               size: 20,
-              color: theme.colorScheme.onSurface.withOpacity(0.6),
+              color: Colors.white.withOpacity(0.8),
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 '${AppDateUtils.getRelativeDateString(event.startTime)} at ${AppDateUtils.formatTime(event.startTime)}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.8),
+                  color: Colors.white.withOpacity(0.9),
                 ),
               ),
             ),
@@ -148,7 +162,7 @@ class NextEventWidget extends StatelessWidget {
             Icon(
               Icons.location_on,
               size: 20,
-              color: theme.colorScheme.onSurface.withOpacity(0.6),
+              color: Colors.white.withOpacity(0.8),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -157,7 +171,7 @@ class NextEventWidget extends StatelessWidget {
                     ? '${event.location}, ${event.room}'
                     : event.location,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.8),
+                  color: Colors.white.withOpacity(0.9),
                 ),
               ),
             ),
@@ -170,7 +184,7 @@ class NextEventWidget extends StatelessWidget {
         Text(
           'Tap to view timetable',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.primary.withOpacity(0.7),
+            color: Colors.white.withOpacity(0.8),
             fontStyle: FontStyle.italic,
           ),
         ),
@@ -188,7 +202,7 @@ class NextEventWidget extends StatelessWidget {
         Icon(
           Icons.event_available,
           size: 48,
-          color: theme.colorScheme.onSurface.withOpacity(0.3),
+          color: Colors.white.withOpacity(0.6),
         ),
         
         const SizedBox(height: 24),
@@ -196,7 +210,7 @@ class NextEventWidget extends StatelessWidget {
         Text(
           'Welcome back to CityUHK Mobile',
           style: theme.textTheme.headlineMedium?.copyWith(
-            color: AppColors.primary,
+            color: Colors.white,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -206,7 +220,7 @@ class NextEventWidget extends StatelessWidget {
         Text(
           'No upcoming events found.\nYour next class or event will appear here.',
           style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurface.withOpacity(0.7),
+            color: Colors.white.withOpacity(0.9),
             height: 1.5,
           ),
         ),
@@ -216,11 +230,29 @@ class NextEventWidget extends StatelessWidget {
         Text(
           'Tap to view full timetable',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: AppColors.primary.withOpacity(0.7),
+            color: Colors.white.withOpacity(0.8),
             fontStyle: FontStyle.italic,
           ),
         ),
       ],
     );
+  }
+
+  /// Get responsive height based on screen size
+  double _getResponsiveHeight(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final screenWidth = MediaQuery.of(context).size.width;
+    
+    // Adjust height based on screen size and orientation
+    if (screenWidth > 600) {
+      // Tablet or larger screens
+      return screenHeight * 0.35;
+    } else if (screenHeight < 700) {
+      // Smaller phone screens
+      return screenHeight * 0.35;
+    } else {
+      // Default phone screens
+      return screenHeight * 0.4;
+    }
   }
 }

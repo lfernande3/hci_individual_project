@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/colors.dart';
 
 /// Grid item widget for homepage
 class GridItemWidget extends StatelessWidget {
@@ -19,11 +18,11 @@ class GridItemWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final itemColor = color ?? AppColors.primary;
+    final itemColor = color ?? theme.colorScheme.primary;
     
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.brightness == Brightness.dark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(12),
       ),
       child: InkWell(
@@ -43,7 +42,7 @@ class GridItemWidget extends StatelessWidget {
               Text(
                 title,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
+                  color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w500,
                 ),
                 textAlign: TextAlign.center,

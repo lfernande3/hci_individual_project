@@ -113,6 +113,22 @@ class NavigationProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
+  /// Clear navbar configuration cache
+  Future<void> clearNavbarConfig() async {
+    _setLoading(true);
+    
+    final result = await manageNavbarUseCase.clearNavbarConfig();
+    result.fold(
+      (failure) => _setError(failure.message),
+      (_) {
+        // After clearing cache, reinitialize with default config
+        initialize();
+      },
+    );
+    
+    _setLoading(false);
+  }
+
   /// Get available navbar items
   Future<List<NavbarItem>> getAvailableItems() async {
     final result = await manageNavbarUseCase.getAvailableItems();

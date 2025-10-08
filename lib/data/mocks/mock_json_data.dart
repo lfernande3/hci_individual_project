@@ -253,4 +253,69 @@ class MockJsonData {
       'views': 2100,
     },
   ];
+
+  /// Combined feeds for homepage display
+  static List<FeedItem> get feeds {
+    final List<FeedItem> allFeeds = [];
+    
+    // Add news items
+    for (final news in newsFeed) {
+      allFeeds.add(FeedItem(
+        id: news['id'],
+        title: news['title'],
+        summary: news['summary'],
+        publishedDate: DateTime.parse(news['publishDate']),
+        category: news['category'],
+        type: 'news',
+      ));
+    }
+    
+    // Add CAP activities
+    for (final cap in capActivities) {
+      allFeeds.add(FeedItem(
+        id: cap['id'],
+        title: cap['title'],
+        summary: cap['description'],
+        publishedDate: DateTime.parse(cap['date']),
+        category: cap['category'],
+        type: 'cap',
+      ));
+    }
+    
+    // Add video items
+    for (final video in cityuTubeVideos) {
+      allFeeds.add(FeedItem(
+        id: video['id'],
+        title: video['title'],
+        summary: video['description'],
+        publishedDate: DateTime.parse(video['uploadDate']),
+        category: video['category'],
+        type: 'video',
+      ));
+    }
+    
+    // Sort by published date (newest first)
+    allFeeds.sort((a, b) => b.publishedDate.compareTo(a.publishedDate));
+    
+    return allFeeds;
+  }
+}
+
+/// Feed item model for unified display
+class FeedItem {
+  final String id;
+  final String title;
+  final String summary;
+  final DateTime publishedDate;
+  final String category;
+  final String type; // 'news', 'cap', 'video'
+  
+  FeedItem({
+    required this.id,
+    required this.title,
+    required this.summary,
+    required this.publishedDate,
+    required this.category,
+    required this.type,
+  });
 }

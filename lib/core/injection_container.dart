@@ -1,9 +1,12 @@
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 import '../data/datasources/datasources.dart';
+import '../data/mocks/mock_data_source.dart';
 import '../data/repositories/repositories.dart';
 import '../domain/repositories/repositories.dart';
 import '../domain/usecases/usecases.dart';
+import 'utils/connectivity_service.dart';
+import 'utils/offline_cache_service.dart';
 
 /// Service locator instance
 final sl = GetIt.instance;
@@ -25,8 +28,18 @@ Future<void> initDependencies() async {
 
 /// Initialize external dependencies (Hive, etc.)
 Future<void> _initExternalDependencies() async {
-  // External dependencies like Hive initialization
-  // will be handled in main.dart before calling initDependencies()
+  // Register core services first
+  sl.registerLazySingleton<ConnectivityService>(
+    () => ConnectivityService(),
+  );
+  
+  sl.registerLazySingleton<OfflineCacheService>(
+    () => OfflineCacheService(),
+  );
+  
+  // Initialize the services
+  await sl<ConnectivityService>().initialize();
+  await sl<OfflineCacheService>().initialize();
 }
 
 /// Register data sources
@@ -34,6 +47,11 @@ void _registerDataSources() {
   // HTTP client - singleton
   sl.registerLazySingleton<http.Client>(
     () => http.Client(),
+  );
+  
+  // Mock data source - singleton (for demo purposes)
+  sl.registerLazySingleton<MockDataSource>(
+    () => MockDataSource(),
   );
   
   // Local data source - singleton
@@ -62,6 +80,7 @@ void _registerRepositories() {
     () => EventRepositoryImpl(
       remoteDataSource: sl<RemoteDataSource>(),
       localDataSource: sl<LocalDataSource>(),
+      mockDataSource: sl<MockDataSource>(),
     ),
   );
   
@@ -70,6 +89,7 @@ void _registerRepositories() {
     () => TimetableRepositoryImpl(
       remoteDataSource: sl<RemoteDataSource>(),
       localDataSource: sl<LocalDataSource>(),
+      mockDataSource: sl<MockDataSource>(),
     ),
   );
   
@@ -83,9 +103,12 @@ void _registerRepositories() {
 
 /// Register use cases
 void _registerUseCases() {
-  // Get next event use case
+  // Get next event use case (enhanced with TimetableRepository)
   sl.registerLazySingleton(
-    () => GetNextEventUseCase(sl<EventRepository>()),
+    () => GetNextEventUseCase(
+      eventRepository: sl<EventRepository>(),
+      timetableRepository: sl<TimetableRepository>(),
+    ),
   );
   
   // Calculate week use case (no repository dependency)
@@ -101,6 +124,11 @@ void _registerUseCases() {
   // Check login status use case
   sl.registerLazySingleton(
     () => CheckLoginStatusUseCase(sl<UserRepository>()),
+  );
+  
+  // Data filtering and sorting use case
+  sl.registerLazySingleton(
+    () => DataFilteringSortingUseCase(),
   );
 }
 

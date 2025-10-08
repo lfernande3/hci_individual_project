@@ -1,11 +1,16 @@
 import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 /// Onboarding state provider
 class OnboardingProvider extends ChangeNotifier {
+  static const String _onboardingBoxName = 'onboarding';
+  static const String _isCompletedKey = 'is_completed';
+  
   bool _isCompleted = false;
   bool _isLoading = false;
   int _currentStep = 0;
   final int _totalSteps = 5;
+  late Box _box;
 
   bool get isCompleted => _isCompleted;
   bool get isLoading => _isLoading;
@@ -20,11 +25,13 @@ class OnboardingProvider extends ChangeNotifier {
     _setLoading(true);
     
     try {
-      // In a real app, this would check Hive storage
-      // For now, assume onboarding is not completed for first-time users
-      _isCompleted = false;
+      // Initialize Hive box
+      _box = await Hive.openBox(_onboardingBoxName);
+      
+      // Load onboarding completion status from Hive
+      _isCompleted = _box.get(_isCompletedKey, defaultValue: false);
     } catch (e) {
-      // Handle error silently
+      // Handle error silently - assume onboarding is not completed
       _isCompleted = false;
     }
     
@@ -69,12 +76,15 @@ class OnboardingProvider extends ChangeNotifier {
     _setLoading(true);
     
     try {
-      // In a real app, this would save to Hive storage
-      await Future.delayed(const Duration(milliseconds: 200));
+      // Save completion status to Hive
+      await _box.put(_isCompletedKey, true);
       _isCompleted = true;
       _currentStep = 0;
+      notifyListeners();
     } catch (e) {
-      // Handle error
+      // Handle error - still mark as completed locally
+      _isCompleted = true;
+      _currentStep = 0;
     }
     
     _setLoading(false);
@@ -90,10 +100,15 @@ class OnboardingProvider extends ChangeNotifier {
     _setLoading(true);
     
     try {
+      // Reset completion status in Hive
+      await _box.put(_isCompletedKey, false);
       _isCompleted = false;
       _currentStep = 0;
+      notifyListeners();
     } catch (e) {
-      // Handle error
+      // Handle error - still reset locally
+      _isCompleted = false;
+      _currentStep = 0;
     }
     
     _setLoading(false);

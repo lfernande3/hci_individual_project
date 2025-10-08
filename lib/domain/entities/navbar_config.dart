@@ -15,10 +15,10 @@ class NavbarConfig extends Equatable {
   factory NavbarConfig.defaultConfig() {
     return NavbarConfig(
       items: [
+        NavbarItem.homepage(),
         NavbarItem.timetable(),
-        NavbarItem.chatbot(),
         NavbarItem.qrCode(),
-        NavbarItem.account(),
+        NavbarItem.chatbot(),
         NavbarItem.settings(),
       ],
     );
@@ -77,17 +77,24 @@ class NavbarItem extends Equatable {
   });
 
   // Factory constructors for default items
+  factory NavbarItem.homepage() => const NavbarItem(
+        id: 'homepage',
+        label: 'Home',
+        icon: Icons.home,
+        route: '/',
+      );
+
   factory NavbarItem.timetable() => const NavbarItem(
         id: 'timetable',
         label: 'Timetable',
-        icon: Icons.calendar_today,
+        icon: Icons.calendar_view_week,
         route: '/timetable',
       );
 
   factory NavbarItem.chatbot() => const NavbarItem(
         id: 'chatbot',
         label: 'Chatbot',
-        icon: Icons.chat_bubble,
+        icon: Icons.smart_toy,
         route: '/chatbot',
       );
 

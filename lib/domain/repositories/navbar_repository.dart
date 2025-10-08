@@ -13,6 +13,9 @@ abstract class NavbarRepository {
   /// Reset to default navbar configuration
   Future<Either<Failure, NavbarConfig>> resetToDefault();
   
+  /// Clear navbar configuration cache
+  Future<Either<Failure, void>> clearNavbarConfig();
+  
   /// Get available navbar items
   Future<Either<Failure, List<NavbarItem>>> getAvailableItems();
   

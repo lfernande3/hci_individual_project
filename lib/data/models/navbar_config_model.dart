@@ -11,7 +11,7 @@ class NavbarConfigModel extends NavbarConfig {
   /// Create from domain entity
   factory NavbarConfigModel.fromEntity(NavbarConfig config) {
     return NavbarConfigModel(
-      items: config.items,
+      items: config.items.map((item) => NavbarItemModel.fromEntity(item)).toList(),
       maxItems: config.maxItems,
     );
   }
@@ -47,37 +47,37 @@ class NavbarConfigModel extends NavbarConfig {
 
   /// Create default configuration
   factory NavbarConfigModel.defaultConfig() {
-    return const NavbarConfigModel(
+    return NavbarConfigModel(
       items: [
+        NavbarItemModel(
+          id: 'homepage',
+          label: 'Home',
+          icon: Icons.home,
+          route: '/',
+        ),
         NavbarItemModel(
           id: 'timetable',
           label: 'Timetable',
-          iconCodePoint: 0xe192, // Icons.calendar_today
+          icon: Icons.calendar_view_week,
           route: '/timetable',
-        ),
-        NavbarItemModel(
-          id: 'chatbot',
-          label: 'Chatbot',
-          iconCodePoint: 0xe0ca, // Icons.chat_bubble
-          route: '/chatbot',
         ),
         NavbarItemModel(
           id: 'qr',
           label: 'CityU ID',
-          iconCodePoint: 0xe0af, // Icons.qr_code
+          icon: Icons.qr_code,
           route: '/qr',
+        ),
+        NavbarItemModel(
+          id: 'chatbot',
+          label: 'Chatbot',
+          icon: Icons.smart_toy,
+          route: '/chatbot',
         ),
         NavbarItemModel(
           id: 'account',
           label: 'Account',
-          iconCodePoint: 0xe040, // Icons.account_circle
+          icon: Icons.account_circle,
           route: '/account',
-        ),
-        NavbarItemModel(
-          id: 'settings',
-          label: 'Settings',
-          iconCodePoint: 0xe57d, // Icons.settings
-          route: '/settings',
         ),
       ],
     );
@@ -98,25 +98,20 @@ class NavbarConfigModel extends NavbarConfig {
 
 /// Navbar item data model
 class NavbarItemModel extends NavbarItem {
-  final int iconCodePoint;
-
   const NavbarItemModel({
     required super.id,
     required super.label,
-    required this.iconCodePoint,
+    required super.icon,
     required super.route,
     super.isEnabled = true,
-  }) : super(icon: const IconData(0x0)); // Placeholder, real icon from iconCodePoint
-
-  @override
-  IconData get icon => IconData(iconCodePoint, fontFamily: 'MaterialIcons');
+  });
 
   /// Create from domain entity
   factory NavbarItemModel.fromEntity(NavbarItem item) {
     return NavbarItemModel(
       id: item.id,
       label: item.label,
-      iconCodePoint: item.icon.codePoint,
+      icon: item.icon,
       route: item.route,
       isEnabled: item.isEnabled,
     );
@@ -124,10 +119,14 @@ class NavbarItemModel extends NavbarItem {
 
   /// Create from JSON
   factory NavbarItemModel.fromJson(Map<String, dynamic> json) {
+    // Map icon names to actual icons
+    final iconName = json['iconName'] ?? 'settings';
+    final icon = _getIconFromName(iconName);
+    
     return NavbarItemModel(
       id: json['id'] ?? '',
       label: json['label'] ?? '',
-      iconCodePoint: json['iconCodePoint'] ?? 0xe57d, // Default to settings icon
+      icon: icon,
       route: json['route'] ?? '/',
       isEnabled: json['isEnabled'] ?? true,
     );
@@ -138,7 +137,7 @@ class NavbarItemModel extends NavbarItem {
     return {
       'id': id,
       'label': label,
-      'iconCodePoint': iconCodePoint,
+      'iconName': _getIconName(icon),
       'route': route,
       'isEnabled': isEnabled,
     };
@@ -167,9 +166,67 @@ class NavbarItemModel extends NavbarItem {
     return NavbarItemModel(
       id: id ?? this.id,
       label: label ?? this.label,
-      iconCodePoint: icon?.codePoint ?? iconCodePoint,
+      icon: icon ?? this.icon,
       route: route ?? this.route,
       isEnabled: isEnabled ?? this.isEnabled,
     );
+  }
+
+  /// Helper method to get icon from name
+  static IconData _getIconFromName(String iconName) {
+    switch (iconName) {
+      case 'home':
+        return Icons.home;
+      case 'timetable':
+        return Icons.calendar_view_week;
+      case 'qr':
+        return Icons.qr_code;
+      case 'chatbot':
+        return Icons.smart_toy;
+      case 'account':
+        return Icons.account_circle;
+      case 'settings':
+        return Icons.settings;
+      case 'campus':
+        return Icons.map;
+      case 'rooms':
+        return Icons.meeting_room;
+      case 'calendar':
+        return Icons.event;
+      case 'auth':
+        return Icons.security;
+      case 'sports':
+        return Icons.sports;
+      case 'contacts':
+        return Icons.contacts;
+      case 'emergency':
+        return Icons.emergency;
+      case 'news':
+        return Icons.newspaper;
+      case 'school':
+        return Icons.school;
+      default:
+        return Icons.settings;
+    }
+  }
+
+  /// Helper method to get icon name from IconData
+  static String _getIconName(IconData icon) {
+    if (icon == Icons.home) return 'home';
+    if (icon == Icons.calendar_view_week) return 'timetable';
+    if (icon == Icons.qr_code) return 'qr';
+    if (icon == Icons.smart_toy) return 'chatbot';
+    if (icon == Icons.account_circle) return 'account';
+    if (icon == Icons.settings) return 'settings';
+    if (icon == Icons.map) return 'campus';
+    if (icon == Icons.meeting_room) return 'rooms';
+    if (icon == Icons.event) return 'calendar';
+    if (icon == Icons.security) return 'auth';
+    if (icon == Icons.sports) return 'sports';
+    if (icon == Icons.contacts) return 'contacts';
+    if (icon == Icons.emergency) return 'emergency';
+    if (icon == Icons.newspaper) return 'news';
+    if (icon == Icons.school) return 'school';
+    return 'settings';
   }
 }

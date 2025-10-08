@@ -16,6 +16,7 @@ abstract class LocalDataSource {
   
   Future<NavbarConfigModel> getNavbarConfig();
   Future<void> setNavbarConfig(NavbarConfigModel config);
+  Future<void> clearNavbarConfig();
   
   Future<bool> isOnboardingCompleted();
   Future<void> setOnboardingCompleted(bool completed);
@@ -114,6 +115,16 @@ class LocalDataSourceImpl implements LocalDataSource {
       await box.put(AppConstants.navbarConfigKey, config.toJson());
     } catch (e) {
       throw CacheException('Failed to set navbar config: $e');
+    }
+  }
+
+  @override
+  Future<void> clearNavbarConfig() async {
+    try {
+      final box = await Hive.openBox(_settingsBoxName);
+      await box.delete(AppConstants.navbarConfigKey);
+    } catch (e) {
+      throw CacheException('Failed to clear navbar config: $e');
     }
   }
 

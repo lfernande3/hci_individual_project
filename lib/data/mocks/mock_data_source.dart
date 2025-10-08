@@ -2,9 +2,13 @@ import '../models/event_model.dart';
 import '../models/timetable_model.dart';
 import '../models/user_model.dart';
 import 'mock_json_data.dart';
+import 'enhanced_mock_data_source.dart';
 
 /// Mock data source for demo purposes
+/// This class serves as a bridge between the old hardcoded data and new JSON-based data
 class MockDataSource {
+  /// Enhanced data source for JSON-based data loading
+  final EnhancedMockDataSource _enhancedDataSource = EnhancedMockDataSource();
   /// Get mock events for user
   Future<List<EventModel>> getEvents(String userId) async {
     await Future.delayed(const Duration(milliseconds: 500)); // Simulate network delay
@@ -75,12 +79,54 @@ class MockDataSource {
 
   /// Get mock user data
   Future<UserModel> getMockUser() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return MockJsonData.mockUser;
+    // Try to load from JSON first, fallback to hardcoded data
+    try {
+      return await _enhancedDataSource.getMockUserFromJson(loggedIn: true);
+    } catch (e) {
+      await Future.delayed(const Duration(milliseconds: 200));
+      return MockJsonData.mockUser;
+    }
   }
 
   /// Get logged out user
   Future<UserModel> getLoggedOutUser() async {
-    return UserModel.loggedOut();
+    try {
+      return await _enhancedDataSource.getMockUserFromJson(loggedIn: false);
+    } catch (e) {
+      return UserModel.loggedOut();
+    }
+  }
+
+  /// Get news feed from JSON
+  Future<List<Map<String, dynamic>>> getNewsFeed() async {
+    try {
+      return await _enhancedDataSource.getNewsFeedFromJson();
+    } catch (e) {
+      // Fallback to hardcoded data
+      await Future.delayed(const Duration(milliseconds: 500));
+      return MockJsonData.newsFeed;
+    }
+  }
+
+  /// Get CAP activities from JSON
+  Future<List<Map<String, dynamic>>> getCapActivities() async {
+    try {
+      return await _enhancedDataSource.getCapActivitiesFromJson();
+    } catch (e) {
+      // Fallback to hardcoded data
+      await Future.delayed(const Duration(milliseconds: 500));
+      return MockJsonData.capActivities;
+    }
+  }
+
+  /// Get CityUTube videos from JSON
+  Future<List<Map<String, dynamic>>> getCityUTubeVideos() async {
+    try {
+      return await _enhancedDataSource.getCityUTubeVideosFromJson();
+    } catch (e) {
+      // Fallback to hardcoded data
+      await Future.delayed(const Duration(milliseconds: 500));
+      return MockJsonData.cityuTubeVideos;
+    }
   }
 }
